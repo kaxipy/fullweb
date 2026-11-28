@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlowDesk — Full-Stack Workspace</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Auth / Welcome Screen -->
+  <section id="auth-screen" class="auth-screen hidden">
+    <div class="auth-shell">
+      <div class="auth-hero">
+        <div class="brand-pill">
+          <span class="brand-dot"></span>
+          <span>Python + FastAPI + SQLite</span>
+        </div>
+        <div class="auth-logo">
+          <div class="logo-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="3" y="3" width="7" height="9" rx="2"></rect>
+              <rect x="14" y="3" width="7" height="5" rx="2"></rect>
+              <rect x="14" y="12" width="7" height="9" rx="2"></rect>
+              <rect x="3" y="16" width="7" height="5" rx="2"></rect>
+            </svg>
+          </div>
+          <span>FlowDesk</span>
+        </div>
+        <h1>Plan sprints, ship tasks, and organize knowledge in one workspace.</h1>
+        <p class="auth-subtitle">
+          A full-stack productivity studio with persistent SQLite storage, drag-and-drop Kanban boards,
+          a live Markdown notes editor, and real-time analytics.
+        </p>
+
+        <div class="feature-grid">
+          <div class="feature-item">
+            <strong>Drag &amp; Drop Kanban</strong>
+            <span>Organize work across To Do, In Progress, Review, and Done with instant backend sync.</span>
+          </div>
+          <div class="feature-item">
+            <strong>Markdown Notes Studio</strong>
+            <span>Write, pin, color-code, and preview formatted documentation side-by-side.</span>
+          </div>
+          <div class="feature-item">
+            <strong>Live Analytics &amp; Backup</strong>
+            <span>Track completion velocity, priority distribution, and export portable JSON snapshots.</span>
+          </div>
+        </div>
+
+        <div class="demo-callout">
+          <div>
+            <strong>Want to explore right away?</strong>
+            <p>Jump into the pre-populated workspace as Alex Rivera (<code>demo@flowdesk.dev</code>).</p>
+          </div>
+          <button id="demo-login-btn" class="btn btn-accent" type="button">
+            Launch Demo Workspace
+          </button>
+        </div>
+      </div>
+
+      <div class="auth-card">
+        <div class="auth-tabs" role="tablist">
+          <button class="auth-tab active" data-auth-tab="login" type="button" role="tab" aria-selected="true">Sign In</button>
+          <button class="auth-tab" data-auth-tab="register" type="button" role="tab" aria-selected="false">Create Account</button>
+        </div>
+
+        <form id="login-form" class="auth-form" autocomplete="on">
+          <div class="field">
+            <label for="login-email">Email</label>
+            <input id="login-email" type="email" required placeholder="demo@flowdesk.dev" value="demo@flowdesk.dev" />
+          </div>
+          <div class="field">
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" required placeholder="••••••••" value="demo1234" />
+          </div>
+          <p id="login-error" class="form-error hidden"></p>
+          <button class="btn btn-primary btn-full" type="submit">Sign In to Workspace</button>
+        </form>
+
+        <form id="register-form" class="auth-form hidden" autocomplete="on">
+          <div class="field">
+            <label for="reg-name">Full Name</label>
+            <input id="reg-name" type="text" required minlength="2" maxlength="60" placeholder="Jordan Lee" />
+          </div>
+          <div class="field">
+            <label for="reg-role">Role / Title</label>
+            <input id="reg-role" type="text" maxlength="60" placeholder="Full-Stack Developer" />
+          </div>
+          <div class="field">
+            <label for="reg-email">Email</label>
+            <input id="reg-email" type="email" required placeholder="jordan@example.com" />
+          </div>
+          <div class="field">
+            <label for="reg-password">Password (min 6 chars)</label>
+            <input id="reg-password" type="password" required minlength="6" placeholder="Create a secure password" />
+          </div>
+          <p id="register-error" class="form-error hidden"></p>
+          <button class="btn btn-primary btn-full" type="submit">Create Workspace Account</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Authenticated Workspace -->
+  <div id="app-shell" class="app-shell hidden">
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="Workspace Navigation">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="logo-mark small" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="3" y="3" width="7" height="9" rx="2"></rect>
+              <rect x="14" y="3" width="7" height="5" rx="2"></rect>
+              <rect x="14" y="12" width="7" height="9" rx="2"></rect>
+              <rect x="3" y="16" width="7" height="5" rx="2"></rect>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name">FlowDesk</div>
+            <div class="brand-sub">Python &bull; SQLite</div>
+          </div>
+        </div>
+        <button id="close-sidebar-btn" class="icon-btn mobile-only" type="button" aria-label="Close navigation">
+          &times;
+        </button>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="overview" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"></path>
+          </svg>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" data-view="tasks" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 11l3 3L22 4"></path>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+          <span>Task Board</span>
+          <span id="nav-task-count" class="nav-badge">0</span>
+        </button>
+        <button class="nav-item" data-view="notes" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <span>Notes Studio</span>
+          <span id="nav-note-count" class="nav-badge">0</span>
+        </button>
+        <button class="nav-item" data-view="settings" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-tips">
+        <div class="tips-title">Quick Shortcuts</div>
+        <div class="tip-row"><kbd>N</kbd> <span>New task</span></div>
+        <div class="tip-row"><kbd>/</kbd> <span>Global search</span></div>
+        <div class="tip-row"><kbd>Esc</kbd> <span>Close modal</span></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div id="user-avatar" class="avatar">AR</div>
+          <div class="user-meta">
+            <div id="user-name" class="user-name">Alex Rivera</div>
+            <div id="user-role" class="user-role">Lead Engineer</div>
+          </div>
+        </div>
+        <button id="logout-btn" class="btn btn-ghost btn-sm" type="button">Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="open-sidebar-btn" class="icon-btn mobile-only" type="button" aria-label="Open navigation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div>
+            <h1 id="view-title" class="view-title">Overview</h1>
+            <p id="view-subtitle" class="view-subtitle">Live workspace telemetry &amp; recent momentum</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="global-search" type="search" placeholder="Search tasks &amp; notes ( / )" />
+          </div>
+
+          <button id="theme-toggle-btn" class="icon-btn" type="button" title="Toggle Light/Dark theme" aria-label="Toggle theme">
+            <svg id="theme-icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+
+          <button id="new-task-btn" class="btn btn-primary" type="button">+ New Task</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- VIEW 1: OVERVIEW -->
+        <section id="view-overview" class="view-section">
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <div class="kpi-label">Total Tasks</div>
+              <div id="kpi-total" class="kpi-value">0</div>
+              <div id="kpi-active-sub" class="kpi-sub">0 active</div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-label">Completion Rate</div>
+              <div id="kpi-rate" class="kpi-value">0%</div>
+              <div id="kpi-done-sub" class="kpi-sub">0 completed</div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-label">Overdue</div>
+              <div id="kpi-overdue" class="kpi-value">0</div>
+              <div class="kpi-sub">Past due date</div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-label">Knowledge Notes</div>
+              <div id="kpi-notes" class="kpi-value">0</div>
+              <div id="kpi-pinned-sub" class="kpi-sub">0 pinned</div>
+            </article>
+          </div>
+
+          <div class="overview-grid">
+            <article class="panel chart-panel">
+              <div class="panel-header">
+                <div>
+                  <h2>7-Day Workspace Activity</h2>
+                  <p>Tasks &amp; notes updated over the last 7 days</p>
+                </div>
+                <span class="pill">Live SQLite</span>
+              </div>
+              <div id="weekly-chart" class="weekly-chart"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2>Priority Breakdown</h2>
+                  <p>Distribution across active &amp; completed tasks</p>
+                </div>
+              </div>
+              <div id="priority-bars" class="priority-bars"></div>
+            </article>
+          </div>
+
+          <div class="overview-grid">
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2>Quick Capture</h2>
+                  <p>Add a task straight into your To Do column</p>
+                </div>
+              </div>
+              <form id="quick-task-form" class="quick-form">
+                <input id="quick-task-title" type="text" required maxlength="140" placeholder="What needs to get done next?" />
+                <select id="quick-task-priority" aria-label="Priority">
+                  <option value="low">Low</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="high">High</option>
+                  <option value="urgent">Urgent</option>
+                </select>
+                <input id="quick-task-tag" type="text" maxlength="32" placeholder="Tag (e.g. API)" value="General" />
+                <button class="btn btn-primary" type="submit">Add Task</button>
+              </form>
+
+              <div class="upcoming-header">
+                <h3>Pinned Notes</h3>
+                <button class="link-btn" data-jump="notes" type="button">Open Studio &rarr;</button>
+              </div>
+              <div id="overview-pinned-notes" class="pinned-list"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2>Recent Activity</h2>
+                  <p>Audit trail stored in SQLite</p>
+                </div>
+                <button class="link-btn" data-jump="tasks" type="button">View Board &rarr;</button>
+              </div>
+              <ul id="activity-feed" class="activity-feed"></ul>
+            </article>
+          </div>
+        </section>
+
+        <!-- VIEW 2: TASK BOARD -->
+        <section id="view-tasks" class="view-section hidden">
+          <div class="toolbar">
+            <div class="filter-group">
+              <label for="filter-priority">Priority:</label>
+              <select id="filter-priority">
+                <option value="all">All Priorities</option>
+                <option value="urgent">Urgent</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+
+              <label for="filter-tag">Tag:</label>
+              <select id="filter-tag">
+                <option value="all">All Tags</option>
+              </select>
+            </div>
+
+            <div class="view-switcher" role="group" aria-label="Task Layout">
+              <button id="mode-board-btn" class="switch-btn active" type="button">Kanban Board</button>
+              <button id="mode-list-btn" class="switch-btn" type="button">List Table</button>
+            </div>
+          </div>
+
+          <div id="kanban-board" class="kanban-board">
+            <div class="kanban-col" data-status="todo">
+              <div class="col-header">
+                <span class="col-title"><span class="dot dot-todo"></span> To Do</span>
+                <span class="col-count" data-col-count="todo">0</span>
+              </div>
+              <div class="col-dropzone" data-drop-status="todo"></div>
+            </div>
+
+            <div class="kanban-col" data-status="in_progress">
+              <div class="col-header">
+                <span class="col-title"><span class="dot dot-progress"></span> In Progress</span>
+                <span class="col-count" data-col-count="in_progress">0</span>
+              </div>
+              <div class="col-dropzone" data-drop-status="in_progress"></div>
+            </div>
+
+            <div class="kanban-col" data-status="review">
+              <div class="col-header">
+                <span class="col-title"><span class="dot dot-review"></span> Review</span>
+                <span class="col-count" data-col-count="review">0</span>
+              </div>
+              <div class="col-dropzone" data-drop-status="review"></div>
+            </div>
+
+            <div class="kanban-col" data-status="done">
+              <div class="col-header">
+                <span class="col-title"><span class="dot dot-done"></span> Done</span>
+                <span class="col-count" data-col-count="done">0</span>
+              </div>
+              <div class="col-dropzone" data-drop-status="done"></div>
+            </div>
+          </div>
+
+          <div id="task-table-wrap" class="panel table-wrap hidden">
+            <table class="task-table">
+              <thead>
+                <tr>
+                  <th>Task</th>
+                  <th>Status</th>
+                  <th>Priority</th>
+                  <th>Tag</th>
+                  <th>Due Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="task-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- VIEW 3: NOTES STUDIO -->
+        <section id="view-notes" class="view-section hidden">
+          <div class="notes-studio">
+            <aside class="notes-sidebar panel">
+              <div class="notes-sidebar-top">
+                <h2>All Notes</h2>
+                <button id="new-note-btn" class="btn btn-primary btn-sm" type="button">+ New Note</button>
+              </div>
+              <div id="notes-list" class="notes-list"></div>
+            </aside>
+
+            <div class="note-editor-pane panel">
+              <div id="note-empty-state" class="empty-state hidden">
+                <h3>No note selected</h3>
+                <p>Select a note from the list or create a new Markdown note.</p>
+                <button id="empty-new-note-btn" class="btn btn-primary" type="button">Create Note</button>
+              </div>
+
+              <div id="note-editor-wrap" class="note-editor-wrap">
+                <div class="note-toolbar">
+                  <input id="note-title-input" class="note-title-input" type="text" maxlength="140" placeholder="Untitled Note" />
+                  <div class="note-toolbar-actions">
+                    <input id="note-tag-input" class="note-tag-input" type="text" maxlength="32" placeholder="Tag" />
+                    <select id="note-color-select" aria-label="Note accent color">
+                      <option value="slate">Slate</option>
+                      <option value="indigo">Indigo</option>
+                      <option value="emerald">Emerald</option>
+                      <option value="amber">Amber</option>
+                      <option value="rose">Rose</option>
+                    </select>
+                    <button id="note-pin-btn" class="btn btn-ghost btn-sm" type="button">Pin</button>
+                    <button id="note-save-btn" class="btn btn-primary btn-sm" type="button">Save</button>
+                    <button id="note-delete-btn" class="btn btn-danger btn-sm" type="button">Delete</button>
+                  </div>
+                </div>
+
+                <div class="note-status-bar">
+                  <span id="note-save-status">Saved</span>
+                  <div class="preview-toggle">
+                    <button id="note-tab-split" class="switch-btn active" type="button">Split</button>
+                    <button id="note-tab-write" class="switch-btn" type="button">Write</button>
+                    <button id="note-tab-preview" class="switch-btn" type="button">Preview</button>
+                  </div>
+                </div>
+
+                <div id="note-panes" class="note-panes split">
+                  <textarea id="note-content-input" placeholder="Write in Markdown... (# Heading, **bold**, `code`, - [x] checklist)"></textarea>
+                  <div id="note-preview" class="markdown-preview"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: SETTINGS & BACKUP -->
+        <section id="view-settings" class="view-section hidden">
+          <div class="settings-grid">
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2>Profile &amp; Preferences</h2>
+                  <p>Saved to your SQLite user record</p>
+                </div>
+              </div>
+              <form id="profile-form" class="stack-form">
+                <div class="field">
+                  <label for="settings-name">Display Name</label>
+                  <input id="settings-name" type="text" required minlength="2" maxlength="60" />
+                </div>
+                <div class="field">
+                  <label for="settings-role">Role / Title</label>
+                  <input id="settings-role" type="text" maxlength="60" />
+                </div>
+                <div class="field">
+                  <label for="settings-email">Account Email</label>
+                  <input id="settings-email" type="email" disabled />
+                </div>
+                <div class="field">
+                  <label for="settings-theme">Interface Theme</label>
+                  <select id="settings-theme">
+                    <option value="dark">Midnight Dark</option>
+                    <option value="light">Crisp Light</option>
+                  </select>
+                </div>
+                <button class="btn btn-primary" type="submit">Save Preferences</button>
+              </form>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2>Workspace Data &amp; Backend Health</h2>
+                  <p>Portable backups and server diagnostics</p>
+                </div>
+              </div>
+              <div class="settings-actions">
+                <div class="setting-row">
+                  <div>
+                    <strong>Export JSON Backup</strong>
+                    <p>Download all your tasks and notes as a portable JSON file.</p>
+                  </div>
+                  <button id="export-json-btn" class="btn btn-ghost" type="button">Download JSON</button>
+                </div>
+
+                <div class="setting-row">
+                  <div>
+                    <strong>Restore Sample Workspace</strong>
+                    <p>Replace current tasks and notes with the curated starter dataset.</p>
+                  </div>
+                  <button id="reset-workspace-btn" class="btn btn-danger" type="button">Reset Sample Data</button>
+                </div>
+
+                <div class="setting-row">
+                  <div>
+                    <strong>Python Backend Health</strong>
+                    <p id="health-status-text">Checking connection...</p>
+                  </div>
+                  <button id="check-health-btn" class="btn btn-ghost" type="button">Ping API</button>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Polyglot Backend Implementations</h2>
+                <p>All server implementations present in your workspace folder</p>
+              </div>
+              <button id="refresh-polyglot-btn" class="btn btn-ghost btn-sm" type="button">Refresh Status</button>
+            </div>
+            <div id="polyglot-grid" class="polyglot-grid"></div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Task Create/Edit Modal -->
+  <div id="task-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+    <div class="modal-backdrop" data-close-modal="true"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="task-modal-title">New Task</h2>
+        <button class="icon-btn" type="button" data-close-modal="true" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="task-form" class="stack-form">
+        <input id="task-id" type="hidden" />
+        <div class="field">
+          <label for="task-title">Title</label>
+          <input id="task-title" type="text" required maxlength="140" placeholder="e.g., Ship authentication tests" />
+        </div>
+        <div class="field">
+          <label for="task-description">Description</label>
+          <textarea id="task-description" rows="3" maxlength="2000" placeholder="Add context, acceptance criteria, or links..."></textarea>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="task-status">Status</label>
+            <select id="task-status">
+              <option value="todo">To Do</option>
+              <option value="in_progress">In Progress</option>
+              <option value="review">Review</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="task-priority">Priority</label>
+            <select id="task-priority">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="urgent">Urgent</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="task-tag">Tag</label>
+            <input id="task-tag" type="text" maxlength="32" value="General" placeholder="Backend, UI, QA..." />
+          </div>
+          <div class="field">
+            <label for="task-due">Due Date</label>
+            <input id="task-due" type="date" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="delete-task-btn" class="btn btn-danger hidden" type="button">Delete Task</button>
+          <div class="modal-footer-right">
+            <button class="btn btn-ghost" type="button" data-close-modal="true">Cancel</button>
+            <button class="btn btn-primary" type="submit">Save Task</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/javascpirt.js"></script>
+</body>
+</html>
